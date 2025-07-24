@@ -1,0 +1,63 @@
+from flask import Flask, request, jsonify
+import sqlite3
+from flask_cors import CORS
+import os
+
+app = Flask(__name__)
+CORS(app)
+
+DB_FILE = 'selected_texts.db'
+
+def init_db():
+    if not os.path.exists(DB_FILE):
+        conn = sqlite3.connect(DB_FILE)
+        c = conn.cursor()
+        c.execute('''
+            CREATE TABLE texts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                content TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        conn.commit()
+        conn.close()
+
+init_db()
+
+@app.route('/', methods=['GET'])
+def get_all_text():
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("SELECT id, content FROM texts") # Assuming your table has 'id' and 'content' columns
+    all_texts = c.fetchall()
+    conn.close()
+
+    # Format the results as a list of dictionaries for JSON output
+    texts_list = []
+    for text_id, content in all_texts:
+        texts_list.append({"id": text_id, "content": content})
+
+    print(f"Returning all texts: {texts_list}")
+
+    return jsonify({"status": "ok", "texts": texts_list}), 200
+
+@app.route('/', methods=['POST'])
+def receive_text():
+    data = request.get_json()
+    selected_text = data.get('text', '').strip()
+
+    if not selected_text:
+        return jsonify({"status": "error", "message": "Text is empty"}), 400
+
+    # 写入数据库
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("INSERT INTO texts (content) VALUES (?)", (selected_text,))
+    conn.commit()
+    conn.close()
+    print(f"Received text: {selected_text}")
+
+    return jsonify({"status": "ok", "saved": selected_text}), 200
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=9000, debug=True)
