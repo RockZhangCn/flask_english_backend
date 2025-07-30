@@ -1,10 +1,10 @@
 from flask import Flask, request, jsonify
-import sqlite3
 from flask_cors import CORS
+import sqlite3
 import os
 
 app = Flask(__name__)
-CORS(app)
+#CORS(app)
 
 DB_FILE = 'selected_texts.db'
 
@@ -23,6 +23,37 @@ def init_db():
         conn.close()
 
 init_db()
+
+@app.route('/id/<int:text_id>', methods=['DELETE'])
+def delete_text(text_id):
+    try:
+        conn = sqlite3.connect(DB_FILE)
+        c = conn.cursor()
+
+        # 执行删除操作
+        c.execute("DELETE FROM texts WHERE id = ?", (text_id,))
+        conn.commit()
+        deleted_count = c.rowcount
+
+        if deleted_count == 0:
+            return jsonify({"status": "error", "message": f"No entry found with id {text_id}"}), 404
+        else:
+            c.execute("SELECT id, content FROM texts") # Assuming your table has 'id' and 'content' columns
+            all_texts = c.fetchall()
+            conn.close()
+
+            # Format the results as a list of dictionaries for JSON output
+            texts_list = []
+            for text_id, content in all_texts:
+                texts_list.append({"id": text_id, "content": content})
+
+            print(f"Returning all texts: {texts_list}")
+
+            return jsonify({"status": "ok", "texts": texts_list}), 200
+
+    except Exception as e:
+        print(f"Error deleting text with id {text_id}: {e}")
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 @app.route('/', methods=['GET'])
 def get_all_text():
