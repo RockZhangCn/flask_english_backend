@@ -86,7 +86,7 @@ def get_texts_page():
 
     data = [{"id": row[0], "content": row[1]} for row in rows]
 
-    return jsonify({"status": "ok", "data": data}), 200
+    return jsonify({"status": "ok", "texts": data}), 200
 
 @app.route('/count', methods=['GET'])
 def get_page_content():
