@@ -55,6 +55,49 @@ def delete_text(text_id):
         print(f"Error deleting text with id {text_id}: {e}")
         return jsonify({"status": "error", "message": str(e)}), 500
 
+@app.route('/count', methods=['GET'])
+def get_texts_count():
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("SELECT COUNT(*) FROM texts")
+    count = c.fetchone()[0]
+    conn.close()
+    print("总记录数:", count)
+    return jsonify({"status": "ok", "count": count}), 200
+
+@app.route('/texts', methods=['GET'])
+def get_texts_page():
+    start = request.args.get('start', type=int)
+    end = request.args.get('end', type=int)
+
+    if start is None or end is None or start < 0 or end <= start:
+        return jsonify({"status": "error", "message": "Invalid 'start' or 'end' parameters"}), 400
+
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+
+    limit = end - start
+    offset = start
+
+    c.execute("SELECT id, content FROM texts LIMIT ? OFFSET ?", (limit, offset))
+    rows = c.fetchall()
+
+    conn.close()
+
+    data = [{"id": row[0], "content": row[1]} for row in rows]
+
+    return jsonify({"status": "ok", "data": data}), 200
+
+@app.route('/count', methods=['GET'])
+def get_page_content():
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("SELECT COUNT(*) FROM texts")
+    count = c.fetchone()[0]
+    conn.close()
+    print("总记录数:", count)
+    return jsonify({"status": "ok", "count": count}), 200
+    
 @app.route('/', methods=['GET'])
 def get_all_text():
     conn = sqlite3.connect(DB_FILE)
